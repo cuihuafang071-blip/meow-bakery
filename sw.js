@@ -1,15 +1,22 @@
 'use strict'
 const root=self.registration.scope
-const version='3e9221f1145792f6'
+const version='f7dba96a05ed1579'
 const prefix='meow-bakery-assets-'+new URL(root).pathname+'-'
 const key=prefix+version
-const paths=['./','app.webmanifest','icon-180.png','icon-192.png','icon-512.png','scenery.webp','berry.webp','cocoa.webp','scenery-m.webp','berry-m.webp','cocoa-m.webp','album.webp','store-items.webp','visitors.webp']
+const paths=['./','sync-90e368786ce87d93.js','app.webmanifest','icon-180.png','icon-192.png','icon-512.png','scenery.webp','berry.webp','cocoa.webp','scenery-m.webp','berry-m.webp','cocoa-m.webp','album.webp','store-items.webp','visitors.webp']
 const urls=paths.map(p=>new URL(p,root).href)
 const valid=(u,res)=>res.ok&&(!/\.(webp|png)$/.test(u)||res.headers.get('content-type')?.startsWith('image/'))
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(key)
   // Activate only after the entire release is present. An interrupted upgrade keeps the old game.
-  await cache.addAll(urls.map(u=>new Request(u,{cache:'reload'})))
+  // Fetch versioned HTML so an intermediate cache cannot pair a legacy app
+  // shell with a new service worker. Store it under the canonical URL.
+  const entry=await fetch(root+'play.html?build='+version,{cache:'reload'})
+  if(!entry.ok||!entry.headers.get('content-type')?.includes('text/html'))throw Error('Game unavailable')
+  const bridge=paths.find(p=>p.startsWith('sync-'))
+  if(bridge&&!(await entry.clone().text()).includes(bridge))throw Error('Release pending')
+  await cache.put(root,entry)
+  await cache.addAll(urls.slice(1).map(u=>new Request(u,{cache:'reload'})))
   for(const u of urls)if(!valid(u,await cache.match(u))){
     await caches.delete(key)
     throw new Error('Incomplete game assets')
@@ -24,7 +31,7 @@ self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return
   const url=new URL(event.request.url)
   url.search='';url.hash=''
-  const u=url.href===root+'index.html'?root:url.href
+  const u=url.href===root+'index.html'||url.href===root+'play.html'?root:url.href
   if(!urls.includes(u))return
   event.respondWith((async()=>{
     const cache=await caches.open(key)
