@@ -1,0 +1,16 @@
+{
+  "name": "猫猫烘焙",
+  "short_name": "猫猫烘焙",
+  "description": "挪动点心，招待常客，布置窗边的烘焙小店。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "id": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#f4b574",
+  "background_color": "#fff2d4",
+  "icons": [
+    {"src":"icon-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"icon-512.png","type":"image/png","sizes":"512x512"}
+  ]
+}
